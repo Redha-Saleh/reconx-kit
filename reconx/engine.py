@@ -101,12 +101,19 @@ def _enum_versions(host, ports, findings, deep=False):
                 findings.append(("cve", SCORE["cve"], line.strip()[:100]))
 
 
+def _bundled_wl():
+    import os
+    p = os.path.join(os.path.dirname(__file__), "wordlists", "common.txt")
+    return p if os.path.exists(p) else None
+
+
 def _enum_web_dirs(host, services, findings):
     if not _have("gobuster"):
         return
     import os
     import re
-    wl = _WL if os.path.exists(_WL) else None
+    # prefer system wordlists; fall back to the bundled one (works offline)
+    wl = _WL if os.path.exists(_WL) else _bundled_wl()
     if not wl:
         return
     for port, svc in services.items():

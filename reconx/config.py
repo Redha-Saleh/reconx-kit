@@ -62,6 +62,15 @@ PARAM_HINTS = [
      ["xss", "ssti"]),
 ]
 
+# exposed files worth a quick GET on any web service (loud wins)
+SENSITIVE_PATHS = [
+    ("/.git/HEAD", "ref:"), ("/.env", "="), ("/robots.txt", ""),
+    ("/.htpasswd", ":"), ("/backup.zip", "PK"), ("/db.sql", "INSERT"),
+    ("/phpinfo.php", "phpinfo()"), ("/server-status", "Apache Server Status"),
+    ("/config.php.bak", "<?php"), ("/wp-config.php.bak", "DB_PASSWORD"),
+    ("/.DS_Store", ""), ("/admin/", "login"), ("/.svn/entries", ""),
+]
+
 SQL_ERRORS = ["sql syntax", "mysql", "you have an error", "sqlite",
               "unclosed quotation", "ora-", "syntax error", "sqlstate",
               "warning: pg_", "psql", "odbc", "quoted string not properly"]

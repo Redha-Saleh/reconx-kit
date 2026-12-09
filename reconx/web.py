@@ -75,6 +75,28 @@ def crawl(base: str, timeout: int = 6):
     return found
 
 
+def sensitive(base: str) -> list:
+    """Quick GET of commonly-exposed files (.git, .env, backups, phpinfo...).
+    Returns [(path, note)] for ones that look present."""
+    base = f"{urlparse(base).scheme}://{urlparse(base).netloc}"
+    found = []
+    for path, sig in config.SENSITIVE_PATHS:
+        body = get(f"{base}{path}", timeout=5)
+        if not body:
+            continue
+        low = body.lower()
+        bad = any(x in low for x in ("not found", "404", "<title>404", "forbidden"))
+        if sig and sig.lower() in low:
+            found.append((path, f"exposed ({sig!r} present)"))
+        elif not sig and body.strip() and not bad and len(body) > 5:
+            found.append((path, "reachable"))
+    for path, note in found:
+        print(ui.yellow(f"  [!] exposed: {path}  ") + ui.dim(note))
+    if not found:
+        print(ui.dim("  no common sensitive files exposed."))
+    return found
+
+
 def probe(base: str) -> list:
     """Probe one web service. Returns a list of WebHit (confirmed vulns)."""
     base = f"{urlparse(base).scheme}://{urlparse(base).netloc}"
