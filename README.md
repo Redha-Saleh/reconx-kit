@@ -22,6 +22,8 @@ usual pentest tools for the manual steps).
 | **Auto-loot** | Grabs the flag on easy wins: anonymous **FTP**, null-session **SMB**, confirmed **LFI/RCE** — skips binaries, no false positives |
 | **Playbook (`--steps`)** | Per-port tools + ready commands, **banner-aware CVE detection** (vsftpd 2.3.4, Samba usermap, ProFTPd mod_copy, OpenSSH user-enum, Apache 2.4.49, …) |
 | **Advisor (`advise`)** | Type a service/vuln and get a full methodology — the deterministic "ask the tool" brain |
+| **Decision engine (`--auto`)** | Runs the real enum tools, **harvests credentials** from files/output, **tries them across services** and confirms what works, then **ranks findings** by exploitability |
+| **Interactive mode (`shell`)** | A REPL: ask topics or `scan <ip>` on the fly |
 | **Multi-target** | Attack a list of hosts from the CLI or a file |
 | **Farm export** | Turns a confirmed web vuln into an AegisFarm exploit file |
 | **Colour output** | Flags, CVEs and headers stand out; auto-disabled when piped |
@@ -47,6 +49,12 @@ python3 reconx-kit/run.py <target> [flags]
 # full recon on one host
 python3 run.py 10.10.10.5 --steps --loot
 
+# decision engine: run tools, harvest+correlate creds, rank findings
+python3 run.py 10.10.10.5 --auto
+
+# interactive mode
+python3 run.py shell
+
 # export a confirmed web vuln as a farm exploit
 python3 run.py 10.10.10.5 --loot --export /path/to/farm/exploits
 
@@ -65,6 +73,7 @@ python3 run.py advise vsftpd
 |---|---|
 | `--steps` | per-port tools + commands + CVE detection |
 | `--loot` | auto-grab the flag on easy wins |
+| `--auto` | decision engine: run tools, harvest+correlate creds, rank findings |
 | `--export [DIR]` | write confirmed web vulns as farm exploits |
 | `--targets FILE` | one target per line |
 | `--timeout N` / `--workers N` | tune for slow VPNs |
@@ -83,7 +92,10 @@ reconx-kit/
     ├── web.py          crawl + confirm web vulns
     ├── loot.py         auto-grab flag: FTP / SMB / web
     ├── playbook.py     per-port tools + CVE detection
-    ├── advisor.py      deterministic methodology advisor
+    ├── advisor.py      deterministic methodology advisor (+ GTFOBins, revshells)
+    ├── engine.py       decision engine: auto-enum + cred correlation + scoring
+    ├── credstore.py    harvests & remembers credentials across services
+    ├── repl.py         interactive shell
     ├── farm_export.py  bridge to AegisFarm
     ├── net.py / ui.py  http helper / colours
     └── cli.py          the pipeline
@@ -94,14 +106,19 @@ port, a probe, a CVE or a command without touching the logic.
 
 ---
 
-## Roadmap (v2)
+## v2 (current)
 
-- Decision engine that chains and runs steps automatically
-- Credential correlation (reuse creds found on one service against others)
-- Exploitability scoring
-- Interactive REPL mode
-- Auto-run + parse the playbook commands
-- Larger offline knowledge base (GTFOBins, CVEs)
+- ✅ Decision engine (`--auto`): runs real tools and parses them
+- ✅ Credential correlation: harvest creds, try them across services, confirm what works
+- ✅ Exploitability scoring (ranked findings)
+- ✅ Interactive REPL (`shell`)
+- ✅ Larger offline knowledge base (GTFOBins, reverse shells, shell upgrade, more CVEs)
+
+## Roadmap (v3)
+
+- Auto-generate reverse-shell payloads tailored to the detected tech
+- Parse more tool outputs (SNMP, LDAP, RPC) into the credstore
+- Session notes / markdown report export
 
 ---
 

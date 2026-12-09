@@ -4,7 +4,8 @@ from __future__ import annotations
 import argparse
 from urllib.parse import urlparse
 
-from . import config, scanner, web, loot as loot_mod, playbook, ai, farm_export, advisor, ui
+from . import (config, scanner, web, loot as loot_mod, playbook, ai, farm_export,
+               advisor, ui, engine, repl)
 
 
 def _host_only(target: str) -> str:
@@ -39,6 +40,8 @@ def build_parser():
     p.add_argument("--workers", type=int, default=config.SCAN_WORKERS,
                    help="concurrent connects (keep low over VPN; default 20)")
     p.add_argument("--loot", action="store_true", help="auto-grab flag on easy wins (FTP/SMB/LFI/RCE)")
+    p.add_argument("--auto", action="store_true",
+                   help="auto-enum engine: run real tools, harvest+correlate creds, rank findings")
     p.add_argument("--steps", action="store_true", help="print per-port tool suggestions")
     p.add_argument("--ai", action="store_true", help="AI triage of findings (local Ollama)")
     p.add_argument("--export", nargs="?", const="generated_exploits", default=None,
@@ -104,7 +107,12 @@ def run_one(host, args):
                 print(f"  reading flag paths via {h.cls} ..."); results += loot_mod.web_files(h)
         loot_mod.report(results)
 
-    # 5) per-port playbook
+    # 5) auto-enum engine (--auto): run tools, harvest+correlate creds, rank
+    if args.auto:
+        findings, store = engine.auto(host, services, open_ports, web_hits)
+        engine.report(findings, store)
+
+    # 6) per-port playbook
     if args.steps:
         playbook.report(services, host)
 
@@ -130,6 +138,10 @@ def main(argv=None):
     # subcommand: `advise <keyword>` — the deterministic advisor (AI replacement)
     if raw and raw[0] == "advise":
         advisor.run(raw[1:])
+        return
+    # subcommand: `shell` — interactive mode
+    if raw and raw[0] in ("shell", "repl", "i"):
+        repl.shell()
         return
 
     args = build_parser().parse_args(raw)
