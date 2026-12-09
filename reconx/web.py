@@ -39,6 +39,12 @@ def _confirm(kind: str, text: str) -> str | None:
         m = config.CMD_SIG.search(text)
         if m:
             return repr(text[m.start():m.start() + 60])
+    elif kind == "ssti":
+        if config.SSTI_MARKER_OUT in text:        # {{7*7}} got evaluated to 49
+            return f"template eval: {config.SSTI_MARKER_IN} -> {config.SSTI_MARKER_OUT}"
+    elif kind == "xss":
+        if f"<{config.XSS_MARKER}>" in text:       # marker reflected unescaped
+            return f"reflected <{config.XSS_MARKER}> unescaped (reflected XSS)"
     return None
 
 

@@ -1,0 +1,9 @@
+SMB (139/445)
+1. Enum:    enum4linux-ng -A <ip>     (users, shares, OS, domain)
+2. Shares:  smbclient -N -L //<ip>    (null session)
+            smbmap -H <ip>            (read/write permissions)
+3. Browse:  smbclient -N //<ip>/<share>    then: recurse ON; prompt OFF; mget *
+4. Vulns:   nmap -p445 --script smb-vuln-* <ip>
+   - MS17-010 (EternalBlue), Samba usermap_script (CVE-2007-2447), SambaCry (CVE-2017-7494)
+5. With creds: smbclient //<ip>/<share> -U <user>%<pass>
+6. Loot: configs, backups, .txt files -> creds. reconx --loot pulls text files for you.

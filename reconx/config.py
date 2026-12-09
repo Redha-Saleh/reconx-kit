@@ -32,23 +32,34 @@ SCAN_WORKERS = 200        # async pass-1 concurrency (cheap — not threads). Re
 # --------------------------------------------------------------------------- #
 # Web vulnerability detection (probe)
 # --------------------------------------------------------------------------- #
+# unique markers so a reflection/eval can't be confused with page content
+XSS_MARKER = "rcxX7"            # reflected unescaped => XSS
+SSTI_MARKER_IN = "rcx{{7*7}}"   # if the engine evaluates it ...
+SSTI_MARKER_OUT = "rcx49"       # ... we see this
+
 # class -> injection payload + how we confirm it fired
 WEB_PROBES = {
     "sqli":       {"payload": "'",                      "confirm": "sql_error"},
     "path_trav":  {"payload": "../../../../etc/passwd", "confirm": "passwd"},
     "cmd_inject": {"payload": "127.0.0.1;id",           "confirm": "cmd"},
+    "ssti":       {"payload": SSTI_MARKER_IN,           "confirm": "ssti"},
+    "xss":        {"payload": f"<{XSS_MARKER}>",        "confirm": "xss"},
 }
 # static endpoints to try per class when crawling finds nothing
 STATIC_ENDPOINTS = {
     "sqli": ["/article?id=1", "/search?q=1", "/item?id=1", "/product?id=1"],
     "path_trav": ["/file?name=x", "/download?file=x", "/view?page=x"],
     "cmd_inject": ["/ping?host=1", "/exec?cmd=1", "/run?host=1"],
+    "ssti": ["/search?q=1", "/greet?name=x", "/page?name=x"],
+    "xss": ["/search?q=1", "/greet?name=x", "/comment?text=x"],
 }
 # crawled param name -> extra classes to try (sqli is always tried)
 PARAM_HINTS = [
     (("file", "path", "page", "include", "doc", "name"), ["path_trav"]),
     (("cmd", "exec", "ping", "run", "host", "command"), ["cmd_inject"]),
     (("id", "uid", "q", "s", "search", "query", "term", "keyword"), ["sqli"]),
+    (("q", "s", "search", "query", "name", "msg", "text", "comment", "input"),
+     ["xss", "ssti"]),
 ]
 
 SQL_ERRORS = ["sql syntax", "mysql", "you have an error", "sqlite",

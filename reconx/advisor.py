@@ -217,13 +217,24 @@ def lookup(keyword: str) -> str:
     return "\n\n".join(out)
 
 
+import re as _re
+_CVE_RE = _re.compile(r"(CVE-\d{4}-\d{3,7})", _re.I)
+
+
 def _colorize(text: str) -> str:
-    """First line = title (cyan), numbered step markers (yellow), CVE lines (red)."""
+    """Title (cyan), numbered step markers (yellow), CVE tokens (red).
+    A blank line is inserted before each numbered step for readability."""
     out = []
     for i, line in enumerate(text.splitlines()):
+        # CVE tokens -> red, anywhere on the line
+        line = _CVE_RE.sub(lambda m: ui.red(m.group(1)), line)
+        is_step = bool(line[:2].strip().rstrip(".").isdigit())
+        # breathing room before a new step / the CVE section
+        if (is_step or line.startswith("KNOWN CVEs")) and out and out[-1] != "":
+            out.append("")
         if i == 0 or line.startswith("KNOWN CVEs"):
             out.append(ui.cyan(line))
-        elif line[:2].strip().rstrip(".").isdigit():
+        elif is_step:
             n, _, rest = line.partition(".")
             out.append(ui.yellow(n + ".") + rest)
         else:
@@ -231,9 +242,14 @@ def _colorize(text: str) -> str:
     return "\n".join(out)
 
 
+def colored(keyword: str) -> str:
+    """Colorized advisor output — use this anywhere we print to a terminal."""
+    return _colorize(lookup(keyword))
+
+
 def run(args):
     if not args:
         print("usage: python3 run.py advise <keyword>")
         print("topics:", ui.cyan(", ".join(sorted(set(GUIDES)))))
         return
-    print(_colorize(lookup(" ".join(args))))
+    print(colored(" ".join(args)))

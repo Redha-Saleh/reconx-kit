@@ -5,6 +5,7 @@ auto-tried against other services (the "connect the dots" that feels smart).
 from __future__ import annotations
 
 import re
+import threading
 
 # things that look like creds in loot/output
 _PAIR = re.compile(r"([A-Za-z0-9_.\-]{2,32})\s*[:/]\s*([^\s:'\"]{3,40})")
@@ -21,21 +22,25 @@ class CredStore:
         self.users: set[str] = set()
         self.passwords: set[str] = set()
         self.pairs: set[tuple] = set()   # (user, pass) known together
+        self._lock = threading.Lock()    # harvest runs from parallel enum threads
 
     _STOP = {"the", "and", "for", "user", "null", "username", "password",
              "login", "passwd", "pass", "pwd", "name"}
 
     def add_user(self, u):
         if u and u.lower() not in self._STOP:
-            self.users.add(u)
+            with self._lock:
+                self.users.add(u)
 
     def add_pass(self, p):
         if p and not p.startswith("/") and p.lower() not in self._STOP:
-            self.passwords.add(p)
+            with self._lock:
+                self.passwords.add(p)
 
     def add_pair(self, u, p):
         self.add_user(u); self.add_pass(p)
-        self.pairs.add((u, p))
+        with self._lock:
+            self.pairs.add((u, p))
 
     def harvest(self, text: str):
         """Scan arbitrary tool output / file content for creds."""

@@ -46,4 +46,4 @@ def shell():
                 print(ui.yellow("  usage: scan <ip> [--loot --steps --auto]"))
             continue
         kw = line[len("advise "):] if line.startswith("advise ") else line
-        print(advisor.lookup(kw))
+        print(advisor.colored(kw))
