@@ -1,0 +1,115 @@
+# reconx
+
+**Recon → triage → loot → farm-export** for authorized CTF targets, in one command.
+
+reconx scans a host, fingerprints its services, confirms web vulnerabilities with
+real evidence, auto-loots the easy wins, suggests the exact tools and commands for
+everything else, and exports ready-to-run exploits for an Attack-Defense farm — all
+with **zero external AI**, pure Python standard library (plus `smbclient` and your
+usual pentest tools for the manual steps).
+
+> For use only on systems you are authorized to test (your lab, your THM/HTB boxes,
+> a CTF you are entered in).
+
+---
+
+## Features
+
+| | |
+|---|---|
+| **Port scan + fingerprint** | Top ~114 ports, service banners, HTTP detection, VPN-friendly (tunable workers/timeout) |
+| **Web vuln probe** | Crawls the app, confirms **SQLi / LFI / command-injection** on real parameters with evidence (SQL errors, `/etc/passwd`, `uid=`) |
+| **Auto-loot** | Grabs the flag on easy wins: anonymous **FTP**, null-session **SMB**, confirmed **LFI/RCE** — skips binaries, no false positives |
+| **Playbook (`--steps`)** | Per-port tools + ready commands, **banner-aware CVE detection** (vsftpd 2.3.4, Samba usermap, ProFTPd mod_copy, OpenSSH user-enum, Apache 2.4.49, …) |
+| **Advisor (`advise`)** | Type a service/vuln and get a full methodology — the deterministic "ask the tool" brain |
+| **Multi-target** | Attack a list of hosts from the CLI or a file |
+| **Farm export** | Turns a confirmed web vuln into an AegisFarm exploit file |
+| **Colour output** | Flags, CVEs and headers stand out; auto-disabled when piped |
+
+---
+
+## Install
+
+```bash
+git clone https://github.com/Redha-Saleh/reconx-kit.git
+# optional (for SMB loot/steps):
+sudo apt install -y smbclient
+```
+No Python dependencies — standard library only.
+
+## Usage
+
+```bash
+python3 reconx-kit/run.py <target> [flags]
+```
+
+```bash
+# full recon on one host
+python3 run.py 10.10.10.5 --steps --loot
+
+# export a confirmed web vuln as a farm exploit
+python3 run.py 10.10.10.5 --loot --export /path/to/farm/exploits
+
+# attack several hosts
+python3 run.py 10.0.0.1,10.0.0.2 --loot --steps
+python3 run.py --targets hosts.txt --loot
+
+# ask the advisor
+python3 run.py advise smb
+python3 run.py advise lfi
+python3 run.py advise vsftpd
+```
+
+### Flags
+| flag | does |
+|---|---|
+| `--steps` | per-port tools + commands + CVE detection |
+| `--loot` | auto-grab the flag on easy wins |
+| `--export [DIR]` | write confirmed web vulns as farm exploits |
+| `--targets FILE` | one target per line |
+| `--timeout N` / `--workers N` | tune for slow VPNs |
+| `--ports 1-2000` | custom port range |
+
+---
+
+## Project layout
+
+```
+reconx-kit/
+├── run.py              launcher (run from anywhere)
+└── reconx/
+    ├── config.py       all tunables: ports, probes, flag paths
+    ├── scanner.py      port scan + fingerprint
+    ├── web.py          crawl + confirm web vulns
+    ├── loot.py         auto-grab flag: FTP / SMB / web
+    ├── playbook.py     per-port tools + CVE detection
+    ├── advisor.py      deterministic methodology advisor
+    ├── farm_export.py  bridge to AegisFarm
+    ├── net.py / ui.py  http helper / colours
+    └── cli.py          the pipeline
+```
+
+Everything tunable lives in `reconx/config.py` and `reconx/playbook.py` — add a
+port, a probe, a CVE or a command without touching the logic.
+
+---
+
+## Roadmap (v2)
+
+- Decision engine that chains and runs steps automatically
+- Credential correlation (reuse creds found on one service against others)
+- Exploitability scoring
+- Interactive REPL mode
+- Auto-run + parse the playbook commands
+- Larger offline knowledge base (GTFOBins, CVEs)
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+## Disclaimer
+
+For educational use and authorized testing only. You are responsible for how you
+use this tool.
