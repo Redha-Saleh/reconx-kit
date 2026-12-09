@@ -5,7 +5,7 @@ import argparse
 from urllib.parse import urlparse
 
 from . import (config, scanner, web, loot as loot_mod, playbook, ai, farm_export,
-               advisor, ui, engine, repl)
+               advisor, ui, engine, repl, payloads, report as report_mod)
 
 
 def _host_only(target: str) -> str:
@@ -48,6 +48,8 @@ def build_parser():
     p.add_argument("--ai", action="store_true", help="AI triage of findings (local Ollama)")
     p.add_argument("--export", nargs="?", const="generated_exploits", default=None,
                    metavar="DIR", help="export confirmed web vulns as AegisFarm exploits")
+    p.add_argument("--report", metavar="FILE", default=None,
+                   help="write a Markdown report of the run")
     return p
 
 
@@ -65,6 +67,7 @@ def run_one(host, args):
     # 2) fingerprint
     services = scanner.fingerprint_all(host, open_ports)
     report = [f"TARGET {host}", "", "OPEN PORTS (all OPEN; services detected, NOT yet exploited):"]
+    rep = {"host": host, "ports": [], "web": [], "loot": [], "findings": [], "steps": []}
     http_bases = []
     for port in open_ports:
         svc = services[port]
@@ -72,6 +75,7 @@ def run_one(host, args):
         extra = svc.server or svc.banner or "(no banner)"
         print(f"  {ui.green(f'{port:5}')}/{ui.blue(tag)}  {extra}")
         report.append(f"  port {port} OPEN [{tag.strip()}] {extra}")
+        rep["ports"].append((port, tag.strip(), extra))
         if svc.is_http:
             scheme = "https" if port in (443, 8443) else "http"
             http_bases.append(f"{scheme}://{host}:{port}/")
@@ -95,6 +99,7 @@ def run_one(host, args):
                   else "CONFIRMED WEB VULNERABILITIES: none")
     for h in web_hits:
         report.append(f"  CONFIRMED {h.cls} at {h.base}{h.path}?{h.param}=")
+    rep["web"] = web_hits
 
     # 4) loot
     if args.loot:
@@ -108,15 +113,25 @@ def run_one(host, args):
             if h.cls in ("lfi", "path_trav", "cmd_inject"):
                 print(f"  reading flag paths via {h.cls} ..."); results += loot_mod.web_files(h)
         loot_mod.report(results)
+        rep["loot"] = results
 
     # 5) auto-enum engine (--auto): run tools, harvest+correlate creds, rank
     if args.auto:
         findings, store = engine.auto(host, services, open_ports, web_hits, args.deep)
         engine.report(findings, store)
+        rep["findings"] = findings
 
     # 6) per-port playbook
     if args.steps:
         playbook.report(services, host)
+        rep["steps"] = [(p, (services[p].server or services[p].banner or
+                             ("HTTP" if services[p].is_http else "")),
+                         playbook.steps_for(services[p], host)) for p in sorted(services)]
+
+    # report export
+    if args.report:
+        path = report_mod.write(rep, args.report)
+        print(ui.green(f"\n# report written: {path}"))
 
     # 6) AI triage
     if args.ai:
@@ -144,6 +159,10 @@ def main(argv=None):
     # subcommand: `shell` — interactive mode
     if raw and raw[0] in ("shell", "repl", "i"):
         repl.shell()
+        return
+    # subcommand: `payload <kind> <lhost> [lport]`
+    if raw and raw[0] in ("payload", "payloads", "rev"):
+        payloads.run(raw[1:])
         return
 
     args = build_parser().parse_args(raw)

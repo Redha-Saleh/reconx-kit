@@ -26,6 +26,9 @@ usual pentest tools for the manual steps).
 | **Interactive mode (`shell`)** | A REPL: ask topics or `scan <ip>` on the fly |
 | **Multi-target** | Attack a list of hosts from the CLI or a file |
 | **Farm export** | Turns a confirmed web vuln into an AegisFarm exploit file |
+| **Payload generator (`payload`)** | Reverse shells with your IP/port filled, plus URL-encoded + base64 variants |
+| **Markdown report (`--report`)** | Saves the whole run as clean notes |
+| **Web dir-brute** | `--auto` runs gobuster on HTTP ports and surfaces hidden paths |
 | **Colour output** | Flags, CVEs and headers stand out; auto-disabled when piped |
 
 ---
@@ -54,6 +57,13 @@ python3 run.py 10.10.10.5 --auto
 
 # interactive mode
 python3 run.py shell
+
+# generate a reverse shell (your ip + port)
+python3 run.py payload bash 10.8.1.5 4444
+python3 run.py payload all 10.8.1.5 4444
+
+# save a markdown report
+python3 run.py 10.10.10.5 --auto --steps --report loot.md
 
 # export a confirmed web vuln as a farm exploit
 python3 run.py 10.10.10.5 --loot --export /path/to/farm/exploits
@@ -114,11 +124,17 @@ port, a probe, a CVE or a command without touching the logic.
 - ✅ Interactive REPL (`shell`)
 - ✅ Larger offline knowledge base (GTFOBins, reverse shells, shell upgrade, more CVEs)
 
-## Roadmap (v3)
+## v3 (current)
 
-- Auto-generate reverse-shell payloads tailored to the detected tech
+- ✅ Reverse-shell / payload generator (`payload`) with URL + base64 variants
+- ✅ Markdown report export (`--report`)
+- ✅ Web directory brute-force in `--auto` (gobuster)
+
+## Roadmap (v4)
+
 - Parse more tool outputs (SNMP, LDAP, RPC) into the credstore
-- Session notes / markdown report export
+- Auto-run easy CVE exploits
+- Per-host session memory across runs
 
 ---
 

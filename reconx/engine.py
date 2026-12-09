@@ -19,7 +19,10 @@ from .credstore import CredStore
 SCORE = {
     "web-vuln": 90, "anon-ftp": 70, "smb-share": 65, "smb-users": 55,
     "cve": 85, "cred-works": 100, "nfs-export": 60, "default-cred": 95,
+    "web-dir": 50,
 }
+
+_WL = "/usr/share/wordlists/dirb/common.txt"
 
 
 def _have(tool):
@@ -87,6 +90,26 @@ def _enum_versions(host, ports, findings, deep=False):
                 findings.append(("cve", SCORE["cve"], line.strip()[:100]))
 
 
+def _enum_web_dirs(host, services, findings):
+    if not _have("gobuster"):
+        return
+    import os
+    import re
+    wl = _WL if os.path.exists(_WL) else None
+    if not wl:
+        return
+    for port, svc in services.items():
+        if not getattr(svc, "is_http", False):
+            continue
+        scheme = "https" if port in (443, 8443) else "http"
+        out = _run(["gobuster", "dir", "-u", f"{scheme}://{host}:{port}",
+                    "-w", wl, "-q", "-t", "30", "--timeout", "5s", "--no-error"], 90)
+        for line in out.splitlines():
+            m = re.match(r"(/\S+)\s*\(Status:\s*(\d+)\)", line.strip())
+            if m and m.group(2) in ("200", "301", "302", "401", "403"):
+                findings.append(("web-dir", SCORE["web-dir"], f"{port}{m.group(1)} [{m.group(2)}]"))
+
+
 # --------------------------------------------------------------------------- #
 # credential correlation
 # --------------------------------------------------------------------------- #
@@ -140,6 +163,8 @@ def auto(host, services, open_ports, web_hits, deep=False):
         print(ui.dim("  [smb] enum4linux-ng + shares ...")); _enum_smb(host, store, findings)
     msg = "version + vuln scripts (slow)" if deep else "version scan (fast)"
     print(ui.dim(f"  [nmap] {msg} ...")); _enum_versions(host, open_ports, findings, deep)
+    if any(getattr(s, "is_http", False) for s in services.values()):
+        print(ui.dim("  [gobuster] web dir brute ...")); _enum_web_dirs(host, services, findings)
 
     # correlate harvested creds
     if store.users or store.passwords or store.pairs:
