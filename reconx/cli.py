@@ -42,6 +42,8 @@ def build_parser():
     p.add_argument("--loot", action="store_true", help="auto-grab flag on easy wins (FTP/SMB/LFI/RCE)")
     p.add_argument("--auto", action="store_true",
                    help="auto-enum engine: run real tools, harvest+correlate creds, rank findings")
+    p.add_argument("--deep", action="store_true",
+                   help="with --auto: also run the slow nmap vuln scripts")
     p.add_argument("--steps", action="store_true", help="print per-port tool suggestions")
     p.add_argument("--ai", action="store_true", help="AI triage of findings (local Ollama)")
     p.add_argument("--export", nargs="?", const="generated_exploits", default=None,
@@ -109,7 +111,7 @@ def run_one(host, args):
 
     # 5) auto-enum engine (--auto): run tools, harvest+correlate creds, rank
     if args.auto:
-        findings, store = engine.auto(host, services, open_ports, web_hits)
+        findings, store = engine.auto(host, services, open_ports, web_hits, args.deep)
         engine.report(findings, store)
 
     # 6) per-port playbook

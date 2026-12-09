@@ -67,16 +67,24 @@ def _enum_ftp(host, store, findings):
         store.harvest(text)
 
 
-def _enum_versions(host, ports, findings):
+def _enum_versions(host, ports, findings, deep=False):
     if not _have("nmap"):
-        findings.append(("cve", 0, "install nmap for version/script scan"))
+        findings.append(("cve", 0, "install nmap for version scan"))
         return
+    from .playbook import BANNER_CVES
     plist = ",".join(str(p) for p in ports)
-    out = _run(["nmap", "-sV", "-p", plist, "--script", "vuln", host], 150)
-    for line in out.splitlines():
-        low = line.lower()
-        if "cve-" in low or "vulnerable" in low:
-            findings.append(("cve", SCORE["cve"], line.strip()[:100]))
+    # fast: version detection only (-T4, --version-light). match CVEs instantly.
+    out = _run(["nmap", "-sV", "--version-light", "-T4", "-p", plist, host], 90)
+    low = out.lower()
+    for sub, note in BANNER_CVES:
+        if sub in low:
+            findings.append(("cve", SCORE["cve"], note))
+    # deep (opt-in): full vuln scripts, slow
+    if deep:
+        out2 = _run(["nmap", "-sV", "-p", plist, "--script", "vuln", host], 240)
+        for line in out2.splitlines():
+            if "cve-" in line.lower() or "VULNERABLE" in line:
+                findings.append(("cve", SCORE["cve"], line.strip()[:100]))
 
 
 # --------------------------------------------------------------------------- #
@@ -116,7 +124,7 @@ def correlate(host, open_ports, store, findings):
                          f"try SSH: sshpass -p '{best[1]}' ssh {best[0]}@{host}"))
 
 
-def auto(host, services, open_ports, web_hits):
+def auto(host, services, open_ports, web_hits, deep=False):
     """Run the full auto-enum + correlation. Returns (findings, store)."""
     store = CredStore()
     findings = []
@@ -130,7 +138,8 @@ def auto(host, services, open_ports, web_hits):
         print(ui.dim("  [ftp] anonymous + file harvest ...")); _enum_ftp(host, store, findings)
     if 139 in open_ports or 445 in open_ports:
         print(ui.dim("  [smb] enum4linux-ng + shares ...")); _enum_smb(host, store, findings)
-    print(ui.dim("  [nmap] version + vuln scripts ...")); _enum_versions(host, open_ports, findings)
+    msg = "version + vuln scripts (slow)" if deep else "version scan (fast)"
+    print(ui.dim(f"  [nmap] {msg} ...")); _enum_versions(host, open_ports, findings, deep)
 
     # correlate harvested creds
     if store.users or store.passwords or store.pairs:
