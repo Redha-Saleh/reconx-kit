@@ -52,6 +52,9 @@ python3 reconx-kit/run.py <target> [flags]
 # full recon on one host
 python3 run.py 10.10.10.5 --steps --loot
 
+# quick sweep (fast scan, skips the retry pass)
+python3 run.py 10.10.10.5 --fast
+
 # decision engine: run tools, harvest+correlate creds, rank findings
 python3 run.py 10.10.10.5 --auto
 
@@ -85,8 +88,10 @@ python3 run.py advise vsftpd
 | `--loot` | auto-grab the flag on easy wins |
 | `--auto` | decision engine: run tools, harvest+correlate creds, rank findings |
 | `--export [DIR]` | write confirmed web vulns as farm exploits |
+| `--report FILE` | write a Markdown report of the run |
 | `--targets FILE` | one target per line |
-| `--timeout N` / `--workers N` | tune for slow VPNs |
+| `--fast` | quick sweep: shorter timeout, skip the retry pass |
+| `--timeout N` / `--workers N` | tune for slow VPNs (`--workers` = scan concurrency) |
 | `--ports 1-2000` | custom port range |
 
 ---
@@ -124,11 +129,22 @@ port, a probe, a CVE or a command without touching the logic.
 - ✅ Interactive REPL (`shell`)
 - ✅ Larger offline knowledge base (GTFOBins, reverse shells, shell upgrade, more CVEs)
 
-## v3 (current)
+## v3
 
 - ✅ Reverse-shell / payload generator (`payload`) with URL + base64 variants
 - ✅ Markdown report export (`--report`)
 - ✅ Web directory brute-force in `--auto` (gobuster)
+
+## v3.1 — performance (current)
+
+- ⚡ **Async port scanner** — hundreds of concurrent connects (asyncio, not threads).
+  A typical top-port scan drops from ~80s to ~5-9s.
+- ⚡ **Parallel fingerprinting** — all open ports banner-grabbed at once, not one by one.
+- ⚡ **Smart two-pass scan** — fast pass-1 at high concurrency, then a gentle
+  low-concurrency retry *only on misses* to catch SYNs dropped over a laggy VPN.
+- ⚡ `--fast` quick-sweep flag (shorter timeout, skips the retry pass).
+- ⚡ Bounded `nmap` version scan (`--max-retries 1 --host-timeout 60s`) so one slow
+  service can't stall `--auto`.
 
 ## Roadmap (v4)
 

@@ -76,8 +76,11 @@ def _enum_versions(host, ports, findings, deep=False):
         return
     from .playbook import BANNER_CVES
     plist = ",".join(str(p) for p in ports)
-    # fast: version detection only (-T4, --version-light). match CVEs instantly.
-    out = _run(["nmap", "-sV", "--version-light", "-T4", "-p", plist, host], 90)
+    # fast: version detection only. -T4, light intensity, bounded retries + host timeout
+    # so one slow service can't stall the whole scan. CVEs matched instantly from the table.
+    out = _run(["nmap", "-sV", "--version-light", "-T4", "-n", "-Pn",
+                "--max-retries", "1", "--host-timeout", "60s",
+                "-p", plist, host], 75)
     low = out.lower()
     for sub, note in BANNER_CVES:
         if sub in low:

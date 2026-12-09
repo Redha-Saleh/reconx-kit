@@ -26,8 +26,8 @@ COMMON_PORTS = [
 ]
 HTTP_HINT_PORTS = {80, 443, 3000, 5000, 8000, 8008, 8080, 8081, 8443, 8888, 9000}
 
-SCAN_TIMEOUT = 3.0        # seconds per port (bumped for slow VPNs)
-SCAN_WORKERS = 20         # concurrent connects — keep LOW over a VPN (high = dropped SYNs)
+SCAN_TIMEOUT = 3.0        # seconds per port (retry-pass timeout; pass-1 is auto-capped)
+SCAN_WORKERS = 200        # async pass-1 concurrency (cheap — not threads). Retry pass is auto-gentler.
 
 # --------------------------------------------------------------------------- #
 # Web vulnerability detection (probe)

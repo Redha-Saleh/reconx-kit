@@ -38,7 +38,9 @@ def build_parser():
     p.add_argument("--ports", default="", help="e.g. 1-2000 or 22,80,445 (default: top ~114)")
     p.add_argument("--timeout", type=float, default=config.SCAN_TIMEOUT, help="per-port seconds")
     p.add_argument("--workers", type=int, default=config.SCAN_WORKERS,
-                   help="concurrent connects (keep low over VPN; default 20)")
+                   help="async pass-1 concurrency (default 200; retry pass auto-lowers it)")
+    p.add_argument("--fast", action="store_true",
+                   help="quick sweep: shorter timeout, skip the slow retry pass")
     p.add_argument("--loot", action="store_true", help="auto-grab flag on easy wins (FTP/SMB/LFI/RCE)")
     p.add_argument("--auto", action="store_true",
                    help="auto-enum engine: run real tools, harvest+correlate creds, rank findings")
@@ -57,8 +59,10 @@ def run_one(host, args):
     ports = _parse_ports(args.ports)
 
     # 1) scan
-    print(ui.header(f"# recon {host}  ({len(ports)} ports, timeout {args.timeout}s)"))
-    open_ports = scanner.scan_ports(host, ports, args.timeout, args.workers)
+    mode = "fast" if getattr(args, "fast", False) else "normal"
+    print(ui.header(f"# recon {host}  ({len(ports)} ports, {mode}, conc {args.workers})"))
+    open_ports = scanner.scan_ports(host, ports, args.timeout, args.workers,
+                                    fast=getattr(args, "fast", False))
     if not open_ports:
         print(ui.yellow("  no open ports (host down / firewalled / VPN slow — try --timeout 4)."))
         return
