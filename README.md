@@ -203,6 +203,12 @@ python3 run.py 10.10.10.5 --pwn 10.8.1.5 --html loot.html
 python3 run.py kb ./ctf-notes
 ```
 
+## v4.1
+
+- 📚 **Advisor is now a 63-topic offline encyclopedia** — every service, web vuln,
+  CMS, post-exploitation and Active-Directory technique, with ready-to-run commands.
+  `advise list` shows them all; port numbers resolve too (`advise 5985` → WinRM).
+
 ## Roadmap (v5)
 
 - Parse LDAP / RPC output into the credstore
